@@ -1,0 +1,43 @@
+server:
+  port: 8081                                   # chaque microservice a son propre port
+  error:
+    include-stacktrace: never                  # jamais de trace Java dans une réponse HTTP
+    include-message: never                     # les messages sont gérés par GlobalExceptionHandler
+
+spring:
+  application:
+    name: product-service
+
+  # --- Secrets : lus dans le fichier .env à la racine du projet (non versionné) ---
+  #     "optional:" : pas d'erreur si le fichier est absent (ex. variables fournies par Docker/K8s)
+  #     "[.properties]" : .env n'a pas d'extension, on indique son format à Spring
+  config:
+    import: optional:file:../.env[.properties],optional:file:.env[.properties]
+
+  # --- Base de données propre au service (conteneur product-db) ---
+  datasource:
+    url: jdbc:mysql://localhost:3307/product_db
+    username: ${PRODUCT_DB_USER:product_user}               # utilisateur dédié, plus jamais root
+    password: ${PRODUCT_DB_PASSWORD:root}           # lu dans .env, "root" par défaut en développement
+  jpa:
+    hibernate:
+      ddl-auto: update                         # crée/met à jour la table products
+    show-sql: true
+
+  # --- Kafka : ce service est CONSUMER ---
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: product-service                # nom du groupe de consommateurs
+      auto-offset-reset: earliest              # au 1er démarrage, lire depuis le début du topic
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      # ErrorHandlingDeserializer évite qu'un message mal formé bloque le consumer en boucle
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.value.default.type: com.beedigital.product.event.OrderCreatedEvent
+        spring.json.trusted.packages: "com.beedigital.*"
+
+app:
+  kafka:
+    topic-orders: order-events
