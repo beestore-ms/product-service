@@ -24,7 +24,7 @@ spring:
       ddl-auto: update                         # crée/met à jour la table products
     show-sql: true
 
-  # --- Kafka : ce service est CONSUMER ---
+  # --- Kafka : ce service est CONSUMER (order-events) et PRODUCER (stock-events) ---
   kafka:
     bootstrap-servers: localhost:9092
     consumer:
@@ -37,7 +37,14 @@ spring:
         spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
         spring.json.value.default.type: com.beedigital.product.event.OrderCreatedEvent
         spring.json.trusted.packages: "com.beedigital.*"
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      properties:
+        spring.json.add.type.headers: false    # pas de nom de classe Java dans le message
 
 app:
   kafka:
-    topic-orders: order-events
+    topic-orders: order-events                 # lu  : commandes créées par order-service
+    topic-stock: stock-events                  # écrit : réponses envoyées à order-service

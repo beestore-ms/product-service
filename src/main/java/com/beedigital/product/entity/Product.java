@@ -29,7 +29,7 @@ public class Product {
     private double price;
 
     @Min(value = 0, message = "Le stock ne peut pas être négatif.")
-    private int stock;              // quantité disponible : sera décrémentée par Kafka au TP3
+    private int stock;              // quantité disponible : décrémentée à chaque commande confirmée (saga)
 
     public Product() {
     }
